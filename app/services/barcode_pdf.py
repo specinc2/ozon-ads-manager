@@ -5,9 +5,12 @@
 Печать на термопринтере этикеток: одна страница — одна этикетка.
 """
 import io
+from pathlib import Path
 from urllib.parse import quote
 
 from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas as pdf_canvas
 from reportlab.graphics.barcode import code128
 
@@ -15,13 +18,24 @@ from reportlab.graphics.barcode import code128
 LABEL_W = 58 * mm
 LABEL_H = 40 * mm
 
+# Кириллический шрифт (Helvetica встроенный кириллицу не поддерживает)
+_FONT_REG = _FONT_BOLD = "Helvetica"  # fallback
+_fonts_dir = Path(__file__).resolve().parent.parent / "static" / "fonts"
+try:
+    pdfmetrics.registerFont(TTFont("DejaVu", str(_fonts_dir / "DejaVuSans.ttf")))
+    pdfmetrics.registerFont(TTFont("DejaVu-Bold", str(_fonts_dir / "DejaVuSans-Bold.ttf")))
+    _FONT_REG = "DejaVu"
+    _FONT_BOLD = "DejaVu-Bold"
+except Exception:
+    pass  # останется Helvetica — кириллица заменится квадратами, но PDF сгенерится
+
 
 def _draw_label(c: pdf_canvas.Canvas, sku: str, name: str, offer_id: str = "") -> None:
     """Рисует одну этикетку 58×40 мм на текущей странице."""
     w, h = LABEL_W, LABEL_H
 
     # Название товара (вверху, 2 строки макс.)
-    c.setFont("Helvetica", 5.5)
+    c.setFont(_FONT_REG, 5.5)
     title = (name or "").strip()
     if len(title) > 80:
         title = title[:77] + "…"
@@ -59,7 +73,7 @@ def _draw_label(c: pdf_canvas.Canvas, sku: str, name: str, offer_id: str = "") -
     c.restoreState()
 
     # Подпись под штрихкодом: SKU (+ offer_id если есть)
-    c.setFont("Helvetica-Bold", 6.5)
+    c.setFont(_FONT_BOLD, 6.5)
     label = str(sku or "")
     if offer_id and str(offer_id) != str(sku):
         label = f"{sku} / {offer_id}"
