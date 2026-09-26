@@ -144,9 +144,9 @@ async def sync_seller_data(db: AsyncSession, user_id: int, client: SellerClient)
             acquiring_rub = price.get("acquiring_rub") or 0
             if acquiring_rub and info.price:
                 info.acquiring_pct = round(acquiring_rub / info.price * 100, 2)
-            info.in_promotion = price.get("in_promotion", info.in_promotion)
-            if price.get("promotion_discount_pct"):
-                info.promotion_discount_pct = price["promotion_discount_pct"]
+            info.in_promotion = bool(price.get("in_promotion"))
+            # Пишем всегда (включая 0), чтобы затирать устаревшие значения
+            info.promotion_discount_pct = float(price.get("promotion_discount_pct") or 0)
             if info.commission_pct:
                 with_commission += 1
 

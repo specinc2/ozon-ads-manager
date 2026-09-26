@@ -158,15 +158,18 @@ class SellerClient:
                 trans_max = float(commissions.get("fbo_direct_flow_trans_max_amount") or 0)
                 logistics = deliv + ((trans_min + trans_max) / 2 if trans_max else trans_min)
 
-                # Акции: наибольшая скидка среди активных
+                # Скидка акции: считаем из цен (marketing_actions — это кредиты
+                # и рассрочки, их value НЕ скидка: «бустинг 5150», «рассрочка 4»)
+                price_now = float(price_obj.get("price") or 0)
+                old_price = float(price_obj.get("old_price") or 0)
+                marketing_price = float(price_obj.get("marketing_price") or 0)
                 promo_discount = 0.0
-                in_promotion = False
-                actions = (item.get("marketing_actions") or {}).get("actions") or []
-                for action in actions:
-                    discount = float(action.get("value") or 0)
-                    if discount > promo_discount:
-                        promo_discount = discount
-                        in_promotion = True
+                base = old_price or marketing_price or 0
+                if base > price_now > 0:
+                    promo_discount = round((base - price_now) / base * 100, 1)
+                elif marketing_price > price_now > 0:
+                    promo_discount = round((marketing_price - price_now) / marketing_price * 100, 1)
+                in_promotion = promo_discount > 0
 
                 result[offer_id] = {
                     "product_id": item.get("product_id"),

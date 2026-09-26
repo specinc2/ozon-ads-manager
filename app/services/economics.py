@@ -89,8 +89,9 @@ def calculate(econ: ProductEconomics) -> ProductEconomics:
     price = max(econ.price, 0.0)
     cost = max(econ.cost_price, 0.0)
 
-    # Цена с учётом скидки акции
+    # Цена с учётом скидки акции (защита от мусорных значений > 90%)
     discount = econ.promotion_discount_pct if econ.in_promotion else 0.0
+    discount = max(0.0, min(discount, 90.0))
     effective_price = price * (1 - discount / 100)
     econ.effective_price = effective_price
 
