@@ -159,6 +159,16 @@ async def sync_seller_data(db: AsyncSession, user_id: int, client: SellerClient)
                 info.monthly_orders = int(ordered)
             if revenue:
                 info.monthly_revenue = revenue
+            # Реальная средняя цена продажи (с учётом Ozon-акций/бустинга):
+            # API цен отдаёт только обычную цену продавца — акционная видна
+            # лишь в аналитике как revenue/ordered. Используем её как основную.
+            if ordered >= 3 and revenue > 0:
+                real_price = round(revenue / ordered, 2)
+                if real_price > 0:
+                    info.price = real_price
+                    # скидка уже включена в фактическую цену — не вычитаем дважды
+                    info.in_promotion = False
+                    info.promotion_discount_pct = 0
 
         info.updated_at = now
         updated += 1

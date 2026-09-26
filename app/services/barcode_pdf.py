@@ -70,9 +70,9 @@ def _draw_label(c: pdf_canvas.Canvas, sku: str, name: str, offer_id: str = "") -
     text_w = w - margin * 2  # доступная ширина текста
 
     # --- Название (2 строки, перенос по ширине) ---
-    c.setFont(_FONT_REG, 5.2)
+    c.setFont(_FONT_BOLD, 5.2)
     y = h - 6 * mm
-    title_lines = _wrap_text((name or "").strip() or str(sku), _FONT_REG, 5.2, text_w, 2)
+    title_lines = _wrap_text((name or "").strip() or str(sku), _FONT_BOLD, 5.2, text_w, 2)
     for line in title_lines:
         c.drawString(margin, y, line)
         y -= 2.5 * mm
@@ -82,9 +82,10 @@ def _draw_label(c: pdf_canvas.Canvas, sku: str, name: str, offer_id: str = "") -
     c.setFont(_FONT_BOLD, 4.6)
     c.drawString(margin, y, LABEL_STOCK)
     y -= 2.1 * mm
-    c.setFont(_FONT_REG, 4.4)
+    c.setFont(_FONT_BOLD, 4.4)
     c.drawString(margin, y, LABEL_SELLER)
     y -= 2.1 * mm
+    c.setFont(_FONT_BOLD, 4.4)
     c.drawString(margin, y, LABEL_SHELF_LIFE)
 
     # --- Штрихкод Code128 OZN{SKU}: шире, почти на всю этикетку ---
