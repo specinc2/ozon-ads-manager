@@ -79,7 +79,7 @@ def _draw_label(c: pdf_canvas.Canvas, sku: str, name: str, offer_id: str = "") -
 
     # --- Строка OZN{SKU} над ШК (у Ozon: y0=-1.6..9.5, шрифт ~7pt) ---
     c.setFont(_FONT_BOLD, 7.2)
-    c.drawString(m, 2 * mm, barcode_value)
+    c.drawString(m, 105, barcode_value)
 
     # --- Полосы штрихкода: y 9..83 pt, вся ширина минус 2 поля ---
     bc = code128.Code128(barcode_value, barHeight=(83 - 9), barWidth=0.30 * mm, quiet=False)
