@@ -64,53 +64,52 @@ def _wrap_text(text: str, font: str, size: float, max_width: float, max_lines: i
 
 
 def _draw_label(c: pdf_canvas.Canvas, sku: str, name: str, offer_id: str = "") -> None:
-    """Рисует одну этикетку 58×40 мм на текущей странице."""
+    """Рисует одну этикетку 58×40 мм — макет 1:1 как у Ozon.
+
+    Геометрия снята с оригинальной этикетки Ozon (pt, страница 164.4×113.4):
+    - Строка OZN{SKU}:  y 0..9.5,  x от 4.4
+    - Полосы ШК:        y 9..83,   x 4.4..160 (ширина минус 2 поля по 4.4)
+    - Артикул + название: y 83.7..104 (3-4 строки)
+    """
     w, h = LABEL_W, LABEL_H
-    margin = 2 * mm          # поля этикетки
-    text_w = w - margin * 2  # доступная ширина текста
+    m = 4.4  # поля, как у Ozon
 
-    # --- Название (2 строки, перенос по ширине) ---
-    c.setFont(_FONT_BOLD, 5.2)
-    y = h - 6 * mm
-    title_lines = _wrap_text((name or "").strip() or str(sku), _FONT_BOLD, 5.2, text_w, 2)
-    for line in title_lines:
-        c.drawString(margin, y, line)
-        y -= 2.5 * mm
-
-    # --- Склад и продавец под названием ---
-    y -= 0.6 * mm
-    c.setFont(_FONT_BOLD, 4.6)
-    c.drawString(margin, y, LABEL_STOCK)
-    y -= 2.1 * mm
-    c.setFont(_FONT_BOLD, 4.4)
-    c.drawString(margin, y, LABEL_SELLER)
-    y -= 2.1 * mm
-    c.setFont(_FONT_BOLD, 4.4)
-    c.drawString(margin, y, LABEL_SHELF_LIFE)
-
-    # --- Штрихкод Code128 OZN{SKU}: шире, почти на всю этикетку ---
     barcode_value = f"OZN{sku}" if sku else "0"
     barcode_value = barcode_value[:30]
-    bc = code128.Code128(
-        barcode_value,
-        barHeight=13 * mm,
-        barWidth=0.34 * mm,
-        quiet=False,
-    )
-    bc_w = bc.width
-    scale = (w - 5 * mm) / bc_w  # с полями ~2.5 мм с каждой стороны
+
+    # --- Строка OZN{SKU} над ШК (у Ozon: y0=-1.6..9.5, шрифт ~7pt) ---
+    c.setFont(_FONT_BOLD, 7.2)
+    c.drawString(m, 2 * mm, barcode_value)
+
+    # --- Полосы штрихкода: y 9..83 pt, вся ширина минус 2 поля ---
+    bc = code128.Code128(barcode_value, barHeight=(83 - 9), barWidth=0.30 * mm, quiet=False)
+    scale = (w - 2 * m) / bc.width
     c.saveState()
-    c.translate((w - bc_w * scale) / 2, 7 * mm)
+    c.translate(m, 30.4)
     c.scale(scale, 1)
     bc.drawOn(c, 0, 0)
     c.restoreState()
 
-    # --- Подпись ШК внизу ---
-    c.setFont(_FONT_BOLD, 6.2)
-    label = barcode_value
-    if offer_id and str(offer_id) != str(sku):
-        label = f"{barcode_value} / {offer_id}"
-    c.drawCentredString(w / 2, 3 * mm, label[:40])
+    # --- Артикул (как у Ozon: BRSR-... на первой строке) ---
+    y = h - 83.7  # pt от низа = 83.7 от верха, где у Ozon начало текста
+    c.setFont(_FONT_BOLD, 5.4)
+    top_line = offer_id if offer_id else str(sku)
+    c.drawString(m, y, top_line[:45])
+    y -= 6.6
+
+    # --- Название: 3 строки, перенос по ширине ---
+    c.setFont(_FONT_BOLD, 5.2)
+    title = (name or "").strip() or str(sku)
+    for line in _wrap_text(title, _FONT_BOLD, 5.2, w - 2 * m, 3):
+        c.drawString(m, y, line)
+        y -= 6.0
+
+    # --- Склад / продавец / срок годности (мелко, под названием) ---
+    c.setFont(_FONT_BOLD, 4.8)
+    for label in (LABEL_STOCK, LABEL_SELLER, LABEL_SHELF_LIFE):
+        c.drawString(m, y, label)
+        y -= 5.0
+
 
 
 def labels_pdf(items: list[dict]) -> bytes:
