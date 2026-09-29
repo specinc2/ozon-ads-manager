@@ -82,16 +82,16 @@ def _draw_label(c: pdf_canvas.Canvas, sku: str, name: str, offer_id: str = "") -
     c.drawString(m, 105, barcode_value)
 
     # --- Полосы штрихкода: y 9..83 pt, вся ширина минус 2 поля ---
-    bc = code128.Code128(barcode_value, barHeight=(83 - 9), barWidth=0.30 * mm, quiet=False)
+    bc = code128.Code128(barcode_value, barHeight=(69 - 9), barWidth=0.30 * mm, quiet=False)
     scale = (w - 2 * m) / bc.width
     c.saveState()
-    c.translate(m, 30.4)
+    c.translate(m, 44.4)
     c.scale(scale, 1)
     bc.drawOn(c, 0, 0)
     c.restoreState()
 
     # --- Артикул (как у Ozon: BRSR-... на первой строке) ---
-    y = h - 83.7  # pt от низа = 83.7 от верха, где у Ozon начало текста
+    y = h - 69 - 5  # pt от низа: с зазором под ШК (ШК кончается на 69 от верха)
     c.setFont(_FONT_BOLD, 5.4)
     top_line = offer_id if offer_id else str(sku)
     c.drawString(m, y, top_line[:45])

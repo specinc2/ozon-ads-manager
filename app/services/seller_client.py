@@ -15,6 +15,7 @@
   acquiring                          — эквайринг, ₽ (по факту)
   marketing_actions                  — участие в акциях со скидками
 """
+import asyncio
 import logging
 
 import httpx
@@ -194,17 +195,33 @@ class SellerClient:
         for i in range(0, len(offer_ids), BATCH):
             batch = offer_ids[i:i + BATCH]
             for offer_id in batch:
-                try:
-                    data = await self._request(
-                        "POST", "/v1/product/info/description",
-                        {"offer_id": offer_id},
-                    )
-                    info = data.get("result") or {}
-                    name = info.get("name") or ""
-                    if name:
-                        result[offer_id] = name
-                except SellerAPIError as e:
-                    logger.warning("Название товара %s не получено: %s", offer_id, e)
+                # Ретраи: при DNS-сбоях/сетевых флапах названию не даём падать сразу
+                last_err: Exception | None = None
+                for attempt in range(3):
+                    try:
+                        data = await self._request(
+                            "POST", "/v1/product/info/description",
+                            {"offer_id": offer_id},
+                        )
+                        info = data.get("result") or {}
+                        name = info.get("name") or ""
+                        if name:
+                            result[offer_id] = name
+                        last_err = None
+                        break
+                    except SellerAPIError as e:
+                        # 429/5xx — ретрай, остальные ошибки Ozon — сразу наружу
+                        if e.status and e.status not in (429, 500, 502, 503, 504):
+                            last_err = e
+                            break
+                        last_err = e
+                        await asyncio.sleep(2 + attempt * 2)
+                    except Exception as e:  # DNS/сеть
+                        last_err = e
+                        await asyncio.sleep(2 + attempt * 2)
+                if last_err is not None:
+                    logger.warning("Название товара %s не получено (%d попыток): %s",
+                                   offer_id, 3, str(last_err)[:120])
         return result
 
     # ------------------------------------------------------------------
